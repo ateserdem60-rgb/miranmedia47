@@ -167,23 +167,30 @@ secim('gun','radio','gun',gunler,0);secim('saat','radio','saat',['Sabah','Öğle
 const SH=hepsi('.sahne'),VD=SH.map(s=>s.querySelector('video')),acik=new Set(),ag=navigator.connection;let simdi=-1,hafif=!!ag&&(ag.saveData||(ag.downlink||9)<6||/2g|3g/.test(ag.effectiveType||''));
 /* internet yavaşsa aynı filmlerin hafif sürümü oynar */
 const kaynak=v=>hafif?v.dataset.src.replace('.mp4','-hafif.mp4'):v.dataset.src;
-const yukle=v=>{if(v&&!v.getAttribute('src')&&!az){v.muted=true;v.defaultMuted=true;v.setAttribute('src',kaynak(v));v.preload='auto';v.load()}},
+const yukle=v=>{if(v&&!v.getAttribute('src')&&!az){v.muted=true;v.defaultMuted=true;v.setAttribute('src',kaynak(v));v.preload='auto';v._i=performance.now();v._r=0;v.load()}},
 birak=v=>{if(v&&v.getAttribute('src')){v.pause();v.classList.remove('hazir');v.removeAttribute('src');v.load()}},
-oyna=v=>{if(az||document.hidden)return;yukle(v);const p=v.play();p&&p.catch(()=>0)},
+inen=v=>v.buffered.length?v.buffered.end(v.buffered.length-1):0,oran=v=>v.duration?inen(v)/v.duration:0,
+/* yavaş internette film, yarısından fazlası inmeden başlamaz; o sırada fotoğrafı görünür */
+yeterli=v=>{if(!hafif||v._r)return true;const g=performance.now()-v._i;return v._r=oran(v)>.6||inen(v)>4.2||g>7000||(g>2500&&!inen(v))?1:0},
+oyna=v=>{if(az||document.hidden)return;yukle(v);if(!yeterli(v))return;const p=v.play();p&&p.catch(()=>0)},
 sayac=v=>{if(v.requestVideoFrameCallback&&!v._s){v._s=1;const f=()=>{v._k=(v._k||0)+1;v.requestVideoFrameCallback(f)};v.requestVideoFrameCallback(f)}};
-VD.forEach(v=>v&&(v.addEventListener('playing',()=>{v.classList.add('hazir');sayac(v)}),v.addEventListener('canplay',()=>acik.has(v)&&v.paused&&oyna(v))));
+VD.forEach(v=>v&&(v.addEventListener('playing',()=>{v.classList.add('hazir');sayac(v)}),['canplay','progress','suspend'].forEach(o=>v.addEventListener(o,()=>{if(acik.has(v)&&v.paused)oyna(v);if(o!=='canplay'&&hafif)komsu()}))));
 function hafifle(){if(hafif)return;hafif=true;VD.forEach(v=>{if(!v||!v.getAttribute('src'))return;const t=v.currentTime,a=acik.has(v);birak(v);yukle(v);if(a){if(t>.3)v.addEventListener('loadedmetadata',()=>{v.currentTime=t},{once:true});oyna(v)}})}
-const bekliyor=(v,ms)=>{clearTimeout(v._w);v._w=setTimeout(()=>{if(acik.has(v)&&!document.hidden&&v.readyState<3)hafifle()},ms)};
+const bekliyor=(v,ms)=>{clearTimeout(v._w);v._w=setTimeout(()=>{if(acik.has(v)&&!document.hidden&&v.readyState<3&&!v.seeking)hafifle()},ms)};
 VD.forEach(v=>v&&(v.addEventListener('waiting',()=>bekliyor(v,v._k>5?350:2200)),v.addEventListener('loadstart',()=>v.getAttribute('src')&&bekliyor(v,2600))));
 function duzen(){const h=innerHeight,r=SH.map(s=>s.getBoundingClientRect());let kapali=-1,su=0;r.forEach((q,i)=>{if(q.top<=h*.04)kapali=i;if(q.top<=h*.5)su=i});
  SH.forEach((s,i)=>{const gor=i>=kapali&&r[i].top<h&&r[i].bottom>0,v=VD[i];s.classList.toggle('gorunur',r[i].top<h&&r[i].bottom>0);if(!v)return;if(gor){if(!acik.has(v)){acik.add(v);oyna(v)}}else if(acik.delete(v)||!v.paused)v.pause()});
  if(su!==simdi){simdi=su;VD.forEach((v,i)=>{if(v&&Math.abs(i-su)>1&&!acik.has(v))birak(v)});const v=VD[su];if(v&&su&&v.currentTime>1.2)v.currentTime=0}
- VD.forEach((v,i)=>v&&Math.abs(i-su)<2&&r[i].bottom>-h&&yukle(v))}
+ komsu()}
+/* yan bölümler: yavaş internette önce ekrandaki film insin */
+function komsu(){const v=VD[simdi];if(hafif&&v&&v.getAttribute('src')&&oran(v)<.97&&performance.now()-v._i<9000)return;VD.forEach((x,i)=>x&&Math.abs(i-simdi)<2&&yukle(x))}
 for(const m of['0px','0px 0px -50% 0px','0px 0px -96% 0px']){const g=new IntersectionObserver(duzen,{rootMargin:m});SH.forEach(s=>g.observe(s))}
 const yk=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('yakin',e.isIntersecting)),{rootMargin:'70% 0px 70% 0px'});SH.forEach(s=>yk.observe(s));
 /* bekçi: görüntüsü hazır olduğu halde ilerlemeyen videoyu önce dürter, olmazsa baştan yükler; henüz inen videoya dokunmaz */
-const iz=new Map(),inen=v=>v.buffered.length?v.buffered.end(v.buffered.length-1):0;setInterval(()=>{if(document.hidden||az)return;duzen();acik.forEach(v=>{const o=iz.get(v)||{t:-1,k:-1,b:-1,n:0,y:0},hz=v.readyState>2&&!v.seeking,b=inen(v);
+let cizim=0,cz0=-1;(function say(){cizim++;requestAnimationFrame(say)})();
+const iz=new Map();setInterval(()=>{if(document.hidden||az)return;duzen();if(cizim-cz0<4){cz0=cizim;return}cz0=cizim;/* pencere arkadaysa karışma */acik.forEach(v=>{const o=iz.get(v)||{t:-1,k:-1,b:-1,n:0,y:0},hz=v.readyState>2&&!v.seeking,b=inen(v);
  if(v.paused)oyna(v);
+ if(v.paused&&!v._r&&hafif){iz.set(v,{...o,n:0,y:0});return}
  if(hz){o.y=0;o.n=v.currentTime===o.t||(v._k!==undefined&&v._k===o.k)?o.n+1:0;if(o.n===2){const t=v.currentTime;v.pause();v.currentTime=t+.04<(v.duration||9)?t+.04:0;oyna(v)}else if(o.n>3){o.n=0;birak(v);oyna(v)}}
  else{o.y=b>o.b?0:o.y+1;if(o.y>12&&navigator.onLine){o.y=0;birak(v);oyna(v)}}
  o.t=v.currentTime;o.k=v._k===undefined?-1:v._k;o.b=b;iz.set(v,o)})},800);
