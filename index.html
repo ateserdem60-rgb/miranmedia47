@@ -119,7 +119,7 @@ footer{position:relative;background:var(--is);padding:64px var(--k) 40px;display
 <section class="sahne" id="sehir"><div class="sabit"><div class="medya"><div class="derin"><img src="m/arama.webp" alt="" decoding="async"><video data-src="m/arama.mp4" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div></div><div class="yazi gel"><h2>Müşteri önce telefona bakıyor.</h2><p>Kapınızdan girmeden önce fotoğraflarınızı, videolarınızı ve yorumlarınızı görüyor. Karar çoğu zaman orada veriliyor.</p></div><div class="kar"></div></div></section>
 <section class="sahne" id="hizmetler"><div class="sabit"><div class="medya"><div class="derin"><img src="m/kimlik.webp" alt="" decoding="async"><video data-src="m/kimlik.mp4" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div></div><div class="yazi gel"><h2>Marka kimliği</h2><p>Logo, renk ve yazı; tabeladan menüye, kartvizitten profile kadar aynı dili konuşur.</p><small>UGR Motor, Midyat</small></div><div class="kar"></div></div></section>
 <section class="sahne" id="foto"><div class="sabit"><div class="medya"><div class="derin"><img src="m/fotograf.webp" alt="" decoding="async"><video data-src="m/fotograf.mp4" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div></div><div class="yazi gel"><h2>Fotoğraf ve kreatif içerik</h2><p>Ürün çekimi, grafik ve metin aynı elden çıkar. Çekim mekânınızda yapılır.</p><small>Artukbey, Midyat</small></div><div class="kar"></div></div></section>
-<section class="sahne" id="reels"><div class="sabit"><div class="medya"><div class="derin"><img src="m/waffle.webp" alt="" decoding="async"><video data-src="m/waffle.mp4" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div></div><div class="yazi gel"><h2>Reels ve video</h2><p>Çekimi mekânınızda yapar, kurguyu dikey formata hazırlarız.</p><small>Chocolatella, Midyat</small></div><div class="kar"></div></div></section>
+<section class="sahne" id="reels"><div class="sabit"><div class="medya"><div class="derin"><img src="m/film-waffle.webp" alt="" decoding="async"><video data-src="m/film-waffle.mp4" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div></div><div class="yazi gel"><h2>Reels ve video</h2><p>Çekimi mekânınızda yapar, kurguyu dikey formata hazırlarız.</p><small>Chocolatella, Midyat</small></div><div class="kar"></div></div></section>
 <section class="sahne" id="sosyal"><div class="sabit"><div class="medya"><div class="derin"><div class="mot"><img src="m/sosyal.webp" alt="" decoding="async"><video data-src="m/sosyal.mp4" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div></div></div><div class="yazi gel"><h2>Sosyal medya yönetimi</h2><p>İçerik planlanır, düzenli paylaşılır, takipçiyle iletişim sürer.</p><small>UGR Motor, Midyat</small></div><div class="kar"></div></div></section>
 <section class="sahne" id="web"><div class="sabit"><div class="medya"><div class="derin"><img class="zemin" src="m/luca.webp" alt="" loading="lazy" decoding="async"><div class="tel"><div class="koyu"><img class="site" src="m/luca.webp" alt="Luca Charm Cafe dijital menü sitesi" loading="lazy" decoding="async"></div></div></div></div><div class="yazi gel"><h2>Web sitesi</h2><p>Sizi arayan, kendi adresinizde bulur. Menü, konum ve iletişim tek sayfada.</p><small>Luca Charm Cafe, Midyat</small></div><div class="kar"></div></div></section>
 <section class="sahne" id="reklam"><div class="sabit"><div class="medya"><div class="derin"><img src="m/reklam.webp" alt="" decoding="async"><video data-src="m/reklam.mp4" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div></div><div class="yazi gel"><h2>Reklam</h2><p>Reklam, işletmenize gelebilecek kişiye gösterilir. Yol tarifi kapınıza çıkar.</p><small>UGR Motor, Midyat</small></div><div class="kar"></div></div></section>
@@ -163,21 +163,30 @@ secim('gun','radio','gun',gunler,0);secim('saat','radio','saat',['Sabah','Öğle
 
 
 
-/* videolar: ekrandaki oynar, sıradaki önceden yüklenir, uzaktaki bellekten düşer */
-const V=hepsi('video[data-src]'),acik=new Set(),
-yukle=v=>{if(v&&!v.getAttribute('src')&&!az){v.muted=true;v.defaultMuted=true;v.setAttribute('src',v.dataset.src);v.preload='auto';v.load()}},
+/* videolar: yalnızca görünen oynar, bir önceki ve bir sonraki hazır bekler, gerisi bellekten düşer */
+const SH=hepsi('.sahne'),VD=SH.map(s=>s.querySelector('video')),acik=new Set(),ag=navigator.connection;let simdi=-1,hafif=!!ag&&(ag.saveData||(ag.downlink||9)<6||/2g|3g/.test(ag.effectiveType||''));
+/* internet yavaşsa aynı filmlerin hafif sürümü oynar */
+const kaynak=v=>hafif?v.dataset.src.replace('.mp4','-hafif.mp4'):v.dataset.src;
+const yukle=v=>{if(v&&!v.getAttribute('src')&&!az){v.muted=true;v.defaultMuted=true;v.setAttribute('src',kaynak(v));v.preload='auto';v.load()}},
+birak=v=>{if(v&&v.getAttribute('src')){v.pause();v.classList.remove('hazir');v.removeAttribute('src');v.load()}},
 oyna=v=>{if(az||document.hidden)return;yukle(v);const p=v.play();p&&p.catch(()=>0)},
-birak=v=>{if(v.getAttribute('src')&&!acik.has(v)){v.pause();v.classList.remove('hazir');v.removeAttribute('src');v.load()}},
-sirada=v=>yukle(V[V.indexOf(v)+1]);
-V.forEach(v=>{v.addEventListener('playing',()=>{v.classList.add('hazir');sirada(v)});v.addEventListener('canplay',()=>acik.has(v)&&v.paused&&oyna(v))});
-const go=new IntersectionObserver(l=>l.forEach(e=>{const s=e.target,v=s.querySelector('video');s.classList.toggle('gorunur',e.isIntersecting);if(!v)return;if(e.isIntersecting){acik.add(v);oyna(v)}else{acik.delete(v);v.pause()}}),{threshold:0});
-const yk=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('yakin',e.isIntersecting)),{rootMargin:'70% 0px 70% 0px'});
-const uz=new IntersectionObserver(l=>l.forEach(e=>{const v=e.target.querySelector('video');if(v)e.isIntersecting?yukle(v):birak(v)}),{rootMargin:'260% 0px 330% 0px'});
-hepsi('.sahne').forEach(s=>{yk.observe(s);go.observe(s);uz.observe(s)});
-/* hikâyesi olan filmler, bölüm ekrana oturunca baştan başlar */
-const bs=new IntersectionObserver(l=>l.forEach(e=>{const v=e.target.querySelector('video');if(!v)return;if(!e.isIntersecting){v._b=0;return}if(!v._b){v._b=1;if(v.currentTime>1.2)v.currentTime=0}}),{rootMargin:'0px 0px -55% 0px'});hepsi('.sahne:not(:first-child)').forEach(s=>bs.observe(s));
-/* bekçi: ekrandaki video durduysa ya da ilerlemiyorsa yeniden başlatır */
-const son=new Map();setInterval(()=>{if(document.hidden||az)return;acik.forEach(v=>{const o=son.get(v)||{t:-1,n:0};if(v.paused||v.currentTime===o.t){o.n++;if(o.n>7&&v.readyState<2&&navigator.onLine){o.n=0;v.load()}oyna(v)}else o.n=0;o.t=v.currentTime;son.set(v,o)})},900);
+sayac=v=>{if(v.requestVideoFrameCallback&&!v._s){v._s=1;const f=()=>{v._k=(v._k||0)+1;v.requestVideoFrameCallback(f)};v.requestVideoFrameCallback(f)}};
+VD.forEach(v=>v&&(v.addEventListener('playing',()=>{v.classList.add('hazir');sayac(v)}),v.addEventListener('canplay',()=>acik.has(v)&&v.paused&&oyna(v))));
+function hafifle(){if(hafif)return;hafif=true;VD.forEach(v=>{if(!v||!v.getAttribute('src'))return;const t=v.currentTime,a=acik.has(v);birak(v);yukle(v);if(a){if(t>.3)v.addEventListener('loadedmetadata',()=>{v.currentTime=t},{once:true});oyna(v)}})}
+const bekliyor=(v,ms)=>{clearTimeout(v._w);v._w=setTimeout(()=>{if(acik.has(v)&&!document.hidden&&v.readyState<3)hafifle()},ms)};
+VD.forEach(v=>v&&(v.addEventListener('waiting',()=>bekliyor(v,v._k>5?350:2200)),v.addEventListener('loadstart',()=>v.getAttribute('src')&&bekliyor(v,2600))));
+function duzen(){const h=innerHeight,r=SH.map(s=>s.getBoundingClientRect());let kapali=-1,su=0;r.forEach((q,i)=>{if(q.top<=h*.04)kapali=i;if(q.top<=h*.5)su=i});
+ SH.forEach((s,i)=>{const gor=i>=kapali&&r[i].top<h&&r[i].bottom>0,v=VD[i];s.classList.toggle('gorunur',r[i].top<h&&r[i].bottom>0);if(!v)return;if(gor){if(!acik.has(v)){acik.add(v);oyna(v)}}else if(acik.delete(v)||!v.paused)v.pause()});
+ if(su!==simdi){simdi=su;VD.forEach((v,i)=>{if(v&&Math.abs(i-su)>1&&!acik.has(v))birak(v)});const v=VD[su];if(v&&su&&v.currentTime>1.2)v.currentTime=0}
+ VD.forEach((v,i)=>v&&Math.abs(i-su)<2&&r[i].bottom>-h&&yukle(v))}
+for(const m of['0px','0px 0px -50% 0px','0px 0px -96% 0px']){const g=new IntersectionObserver(duzen,{rootMargin:m});SH.forEach(s=>g.observe(s))}
+const yk=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('yakin',e.isIntersecting)),{rootMargin:'70% 0px 70% 0px'});SH.forEach(s=>yk.observe(s));
+/* bekçi: görüntüsü hazır olduğu halde ilerlemeyen videoyu önce dürter, olmazsa baştan yükler; henüz inen videoya dokunmaz */
+const iz=new Map(),inen=v=>v.buffered.length?v.buffered.end(v.buffered.length-1):0;setInterval(()=>{if(document.hidden||az)return;duzen();acik.forEach(v=>{const o=iz.get(v)||{t:-1,k:-1,b:-1,n:0,y:0},hz=v.readyState>2&&!v.seeking,b=inen(v);
+ if(v.paused)oyna(v);
+ if(hz){o.y=0;o.n=v.currentTime===o.t||(v._k!==undefined&&v._k===o.k)?o.n+1:0;if(o.n===2){const t=v.currentTime;v.pause();v.currentTime=t+.04<(v.duration||9)?t+.04:0;oyna(v)}else if(o.n>3){o.n=0;birak(v);oyna(v)}}
+ else{o.y=b>o.b?0:o.y+1;if(o.y>12&&navigator.onLine){o.y=0;birak(v);oyna(v)}}
+ o.t=v.currentTime;o.k=v._k===undefined?-1:v._k;o.b=b;iz.set(v,o)})},800);
 document.addEventListener('visibilitychange',()=>acik.forEach(v=>document.hidden?v.pause():oyna(v)));
 for(const t of['touchend','pointerup','pageshow'])addEventListener(t,()=>acik.forEach(v=>v.paused&&oyna(v)),{passive:true});
 /* metinler: sahne ekranın yarısını geçince görünür */
